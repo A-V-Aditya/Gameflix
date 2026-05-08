@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gameflix</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Netflix+Sans:wght@300;400;500;700&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Using BoxIcons for icons -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-left">
+            <h1 class="logo">GAMEFLIX</h1>
+            <ul class="nav-links" id="nav-links" style="display: none;">
+                <li><a href="#" class="active" data-page="home">Home</a></li>
+                <li><a href="#" data-page="tvshows">TV Shows</a></li>
+                <li><a href="#" data-page="movies">Movies</a></li>
+                <li><a href="#" data-page="trending">New & Popular</a></li>
+                <li><a href="#" data-page="mylist">My List</a></li>
+            </ul>
+        </div>
+        <div class="nav-right">
+            <div id="auth-buttons">
+                <button class="btn btn-primary">Sign In</button>
+            </div>
+            <div id="user-profile" style="display: none;">
+                <div class="search-container">
+                    <i class='bx bx-search nav-icon' id="search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Titles, people, genres">
+                </div>
+                <div class="notification-container">
+                    <i class='bx bx-bell nav-icon' id="bell-icon"></i>
+                    <div class="dropdown-menu" id="notification-dropdown">
+                        <p class="dropdown-item">Welcome to Gameflix!</p>
+                    </div>
+                </div>
+                <div class="profile-container" style="display: flex; align-items: center; gap: 10px;">
+                    <div class="avatar" id="profile-avatar"></div>
+                    <button class="btn btn-primary" id="logout-btn" style="padding: 0.4rem 0.8rem; font-size: 0.9rem;">Sign Out</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Login Section -->
+    <section id="login-section" class="login-wrapper">
+        <div class="login-background"></div>
+        <div class="login-container">
+            <h2 id="auth-title">Sign In</h2>
+            <!-- Sign In Form -->
+            <form id="login-form">
+                <div class="form-group">
+                    <input type="text" id="login-username" placeholder="Username" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="login-password" placeholder="Password" required>
+                </div>
+                <button type="submit" class="btn btn-submit">Sign In</button>
+            </form>
+            
+            <!-- Sign Up Form -->
+            <form id="signup-form" style="display: none;">
+                <div class="form-group">
+                    <input type="text" id="signup-username" placeholder="Choose a Username" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="signup-password" placeholder="Choose a Password" required>
+                </div>
+                <button type="submit" class="btn btn-submit">Sign Up</button>
+            </form>
+
+            <div class="login-footer">
+                <p id="auth-toggle-text">New to Gameflix? <b id="auth-toggle-btn">Sign up now.</b></p>
+                <p class="captcha-text">This page is protected by Google reCAPTCHA to ensure you're not a bot. <a href="#">Learn more.</a></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main App Section -->
+    <section id="app-section" style="display: none;">
+        <!-- Hero Banner -->
+        <div class="hero-banner" id="hero-banner">
+            <div class="hero-content">
+                <h1 id="hero-title" class="hero-title">Apex Legends</h1>
+                <p id="hero-desc" class="hero-desc">Dive into the dynamic sci-fi hero shooter. Master your abilities and make strategic choices in a bright, vivid setting where only the best squad survives.</p>
+                <div class="hero-buttons">
+                    <button class="btn btn-play" id="hero-play-btn"><i class='bx bx-play'></i> Play</button>
+                    <button class="btn btn-info"><i class='bx bx-info-circle'></i> More Info</button>
+                </div>
+            </div>
+            <div class="hero-fade-bottom"></div>
+        </div>
+
+        <!-- Video Rows -->
+        <div class="content-container" id="content-container">
+            <!-- Rows will be dynamically injected here by JS -->
+        </div>
+    </section>
+
+    <!-- Action Details Modal -->
+    <div class="action-modal" id="action-modal">
+        <div class="action-modal-content">
+            <button class="close-modal" id="close-action-modal"><i class='bx bx-x'></i></button>
+            <div class="action-hero" id="action-hero">
+                <div class="action-hero-content">
+                    <h2 id="action-title">Title</h2>
+                    <div class="action-buttons">
+                        <button class="btn btn-play" id="action-play-btn"><i class='bx bx-play'></i> Play</button>
+                        <button class="btn btn-circle" id="action-add-btn"><i class='bx bx-plus'></i></button>
+                    </div>
+                </div>
+                <div class="action-fade-bottom"></div>
+            </div>
+            <div class="action-details">
+                <div class="action-info">
+                    <span class="match-score">98% Match</span>
+                    <span class="year">2026</span>
+                    <span class="age-rating">16+</span>
+                    <span class="duration" id="action-duration">2h 14m</span>
+                </div>
+                <p class="action-desc" id="action-desc">Description</p>
+                
+                <!-- Episodes Section (Hidden by default) -->
+                <div id="episodes-section" style="display: none;">
+                    <h3>Episodes</h3>
+                    <div class="episodes-list" id="episodes-list">
+                        <!-- Episodes dynamically added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video Player Modal -->
+    <div class="video-modal" id="video-modal">
+        <div class="modal-content">
+            <button class="close-modal" id="close-modal"><i class='bx bx-x'></i></button>
+            <video id="player" controls autoplay>
+                <source src="" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
