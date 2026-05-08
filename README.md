@@ -1,0 +1,1 @@
+Gameflix is a Netflix‑style clone application developed as part of the SVNIT–Pantech internship program. It offers essential streaming features such as user authentication, search functionality, and personalized lists. Video content is hosted and streamed via Cloudinary, while the app itself was built using the Antigravity IDE.
