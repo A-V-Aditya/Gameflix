@@ -19,9 +19,6 @@
             <h1 class="logo">GAMEFLIX</h1>
             <ul class="nav-links" id="nav-links" style="display: none;">
                 <li><a href="#" class="active" data-page="home">Home</a></li>
-                <li><a href="#" data-page="tvshows">TV Shows</a></li>
-                <li><a href="#" data-page="movies">Movies</a></li>
-                <li><a href="#" data-page="trending">New & Popular</a></li>
                 <li><a href="#" data-page="mylist">My List</a></li>
             </ul>
         </div>
@@ -31,6 +28,11 @@
             </div>
             <div id="user-profile" style="display: none;">
                 <div class="search-container">
+                    <select id="search-type" style="background: transparent; color: var(--text-muted); border: none; margin-right: 5px; outline: none; cursor: pointer; font-family: var(--font-stack); font-size: 0.9rem; z-index: 10; position: relative;">
+                        <option value="all" style="color: black;">All</option>
+                        <option value="games" style="color: black;">Games</option>
+                        <option value="creators" style="color: black;">Creators</option>
+                    </select>
                     <i class='bx bx-search nav-icon' id="search-icon"></i>
                     <input type="text" id="search-input" placeholder="Titles, people, genres">
                 </div>
@@ -101,50 +103,60 @@
         <div class="content-container" id="content-container">
             <!-- Rows will be dynamically injected here by JS -->
         </div>
-    </section>
 
-    <!-- Action Details Modal -->
-    <div class="action-modal" id="action-modal">
-        <div class="action-modal-content">
-            <button class="close-modal" id="close-action-modal"><i class='bx bx-x'></i></button>
-            <div class="action-hero" id="action-hero">
-                <div class="action-hero-content">
-                    <h2 id="action-title">Title</h2>
-                    <div class="action-buttons">
-                        <button class="btn btn-play" id="action-play-btn"><i class='bx bx-play'></i> Play</button>
-                        <button class="btn btn-circle" id="action-add-btn"><i class='bx bx-plus'></i></button>
+        <!-- Game Details Section -->
+        <div class="game-details-section" id="game-details-section" style="display: none; padding: 2rem 4%; margin-top: 80px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <button class="btn btn-secondary" id="back-to-games-btn"><i class='bx bx-arrow-back'></i> Back to Games</button>
+                <button class="btn btn-primary" id="follow-game-btn" style="display: flex; align-items: center; gap: 5px;"><i class='bx bx-bookmark-plus'></i> Follow Game</button>
+            </div>
+            <h1 id="game-details-title" style="margin-bottom: 1rem; font-size: 2.5rem;">Game Title</h1>
+            
+            <div class="tabs" style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                <button class="tab-btn active" data-tab="latest">Latest Videos</button>
+                <button class="tab-btn" data-tab="creators">Creators</button>
+            </div>
+
+            <div class="tab-content" id="tab-latest">
+                <div class="video-grid" id="game-videos-grid">
+                    <!-- YouTube videos injected here -->
+                </div>
+                <div style="text-align: center; margin-top: 2rem;">
+                    <button class="btn btn-secondary" id="load-more-latest-btn" style="display: none;">Load More Videos</button>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-creators" style="display: none;">
+                <div class="creator-list-view" id="creator-list-view">
+                    <div class="creator-grid" id="game-creators-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;">
+                        <!-- Creators injected here -->
                     </div>
                 </div>
-                <div class="action-fade-bottom"></div>
-            </div>
-            <div class="action-details">
-                <div class="action-info">
-                    <span class="match-score">98% Match</span>
-                    <span class="year">2026</span>
-                    <span class="age-rating">16+</span>
-                    <span class="duration" id="action-duration">2h 14m</span>
-                </div>
-                <p class="action-desc" id="action-desc">Description</p>
                 
-                <!-- Episodes Section (Hidden by default) -->
-                <div id="episodes-section" style="display: none;">
-                    <h3>Episodes</h3>
-                    <div class="episodes-list" id="episodes-list">
-                        <!-- Episodes dynamically added here -->
+                <div class="creator-videos-view" id="creator-videos-view" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <button class="btn btn-secondary" id="back-to-creators-btn"><i class='bx bx-arrow-back'></i> Back to Creators</button>
+                        <button class="btn btn-primary" id="follow-creator-btn" style="display: flex; align-items: center; gap: 5px;"><i class='bx bx-user-plus'></i> Follow Creator</button>
+                    </div>
+                    <h2 id="creator-videos-title" style="margin-bottom: 1.5rem;">Creator Videos</h2>
+                    <div class="video-grid" id="creator-videos-grid">
+                        <!-- Creator specific videos injected here -->
+                    </div>
+                    <div style="text-align: center; margin-top: 2rem;">
+                        <button class="btn btn-secondary" id="load-more-creator-btn" style="display: none;">Load More Videos</button>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- Video Player Modal -->
     <div class="video-modal" id="video-modal">
         <div class="modal-content">
             <button class="close-modal" id="close-modal"><i class='bx bx-x'></i></button>
-            <video id="player" controls autoplay>
-                <source src="" type="video/mp4">
-                Your browser does not support the video tag.
-            </video>
+            <div class="iframe-container">
+                <iframe id="player" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
         </div>
     </div>
 

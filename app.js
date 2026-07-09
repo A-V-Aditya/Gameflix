@@ -1,78 +1,18 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --- Data & State ---
-    const contentData = [
-        {
-            id: 'tv1',
-            type: 'tv',
-            title: 'Mech Arena',
-            desc: 'Watch cutting-edge mechs step into the arena. Experience intense multiplayer battles and chaotic robotic showdowns in this action-packed series.',
-            thumbnail: 'images/mech_arena_1_1778268609082.png',
-            category: 'Action',
-            tags: ['trending', 'action'],
-            duration: '2 Seasons',
-            episodes: [
-                {
-                    title: 'Episode 1: The First Battle',
-                    desc: 'A new recruit enters the arena.',
-                    url: 'https://res.cloudinary.com/dc5x95nig/video/upload/q_auto/f_auto/v1778267757/Mech_Arena_1_g5s8h3.mp4'
-                },
-                {
-                    title: 'Episode 2: Tactical Warfare',
-                    desc: 'The stakes are raised with new tactical challenges.',
-                    url: 'https://res.cloudinary.com/dc5x95nig/video/upload/q_auto/f_auto/v1778267761/Mech_Arena_2_n0amp0.mp4'
-                }
-            ]
-        },
-        {
-            id: 'm1',
-            type: 'movie',
-            title: 'T3 Arena',
-            desc: 'Watch the colorful chaos unfold in T3 Arena. See skilled players use unique abilities in vibrant 3v3 battles.',
-            url: 'https://res.cloudinary.com/dc5x95nig/video/upload/q_auto/f_auto/v1778267763/T3_Arena_zwnq87.mp4',
-            thumbnail: 'images/t3_arena_1778268641332.png',
-            category: 'Shooters',
-            tags: ['shooter'],
-            duration: '1h 45m'
-        },
-        {
-            id: 'm2',
-            type: 'movie',
-            title: 'COD 1',
-            desc: 'Watch the gritty reality of modern combat. Witness high-stakes missions and intense gunfights across global hotspots.',
-            url: 'https://res.cloudinary.com/dc5x95nig/video/upload/q_auto/f_auto/v1778267773/COD_1_xj6l2a.mp4',
-            thumbnail: 'images/cod_1_1778268656904.png',
-            category: 'Trending Now',
-            tags: ['trending', 'shooter'],
-            duration: '2h 10m'
-        },
-        {
-            id: 'm3',
-            type: 'movie',
-            title: 'COD 2',
-            desc: 'Watch the frontline expand as players drop into new warzones, utilizing advanced weaponry to survive relentless action.',
-            url: 'https://res.cloudinary.com/dc5x95nig/video/upload/q_auto/f_auto/v1778267767/COD_2_xpfsxd.mp4',
-            thumbnail: 'images/cod_2_1778268693476.png',
-            category: 'Trending Now',
-            tags: ['trending', 'shooter'],
-            duration: '2h 25m'
-        },
-        {
-            id: 'm4',
-            type: 'movie',
-            title: 'Apex Legends',
-            desc: 'Watch dynamic sci-fi hero shooter gameplay. See top squads master their abilities and make strategic choices in a vivid setting.',
-            url: 'https://res.cloudinary.com/dc5x95nig/video/upload/q_auto/f_auto/v1778267771/Apex_Legends_gilxfk.mp4',
-            thumbnail: 'images/apex_legends_1778268711320.png',
-            category: 'Action',
-            tags: ['trending', 'action', 'shooter'],
-            duration: '1h 55m'
-        }
-    ];
-
-    let users = JSON.parse(localStorage.getItem('gameflix_users')) || [];
+    let GAMES = [];
+    let CREATORS = []; // For search results
+    let DYNAMIC_GAMES = []; // For game search results that are not in local GAMES
     let currentUser = null;
     let currentFilter = 'home';
     let searchQuery = '';
+    
+    let currentFetchedVideos = [];
+    let currentCreatorVideos = [];
+    let currentGame = null;
+    let currentCreator = null;
+    let latestVideosCount = 12;
+    let creatorVideosCount = 12;
 
     // --- DOM Elements ---
     const loginSection = document.getElementById('login-section');
@@ -97,6 +37,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchIcon = document.getElementById('search-icon');
     const searchInput = document.getElementById('search-input');
     const searchContainer = document.querySelector('.search-container');
+    const searchTypeSelect = document.getElementById('search-type');
+    let searchType = 'all';
+
+    if (searchTypeSelect) {
+        searchTypeSelect.addEventListener('change', (e) => {
+            searchType = e.target.value;
+            searchInput.dispatchEvent(new Event('input'));
+        });
+    }
     
     // Content
     const contentContainer = document.getElementById('content-container');
@@ -106,22 +55,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const heroPlayBtn = document.getElementById('hero-play-btn');
     const heroInfoBtn = document.querySelector('.btn-info');
     
-    // Action Modal
-    const actionModal = document.getElementById('action-modal');
-    const closeActionModalBtn = document.getElementById('close-action-modal');
-    const actionHero = document.getElementById('action-hero');
-    const actionTitle = document.getElementById('action-title');
-    const actionDesc = document.getElementById('action-desc');
-    const actionDuration = document.getElementById('action-duration');
-    const actionPlayBtn = document.getElementById('action-play-btn');
-    const actionAddBtn = document.getElementById('action-add-btn');
-    const episodesSection = document.getElementById('episodes-section');
-    const episodesList = document.getElementById('episodes-list');
-    let currentActionItem = null;
+    // Game Details Section
+    const gameDetailsSection = document.getElementById('game-details-section');
+    const backToGamesBtn = document.getElementById('back-to-games-btn');
+    const followGameBtn = document.getElementById('follow-game-btn');
+    const gameDetailsTitle = document.getElementById('game-details-title');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabLatest = document.getElementById('tab-latest');
+    const tabCreators = document.getElementById('tab-creators');
+    
+    const gameVideosGrid = document.getElementById('game-videos-grid');
+    const loadMoreLatestBtn = document.getElementById('load-more-latest-btn');
+    
+    const creatorListView = document.getElementById('creator-list-view');
+    const gameCreatorsGrid = document.getElementById('game-creators-grid');
+    
+    const creatorVideosView = document.getElementById('creator-videos-view');
+    const backToCreatorsBtn = document.getElementById('back-to-creators-btn');
+    const followCreatorBtn = document.getElementById('follow-creator-btn');
+    const creatorVideosTitle = document.getElementById('creator-videos-title');
+    const creatorVideosGrid = document.getElementById('creator-videos-grid');
+    const loadMoreCreatorBtn = document.getElementById('load-more-creator-btn');
 
     // Video Player Modal
     const videoModal = document.getElementById('video-modal');
-    const player = document.getElementById('player');
+    const player = document.getElementById('player'); // Now an iframe
     const closeModal = document.getElementById('close-modal');
 
     // --- Init ---
@@ -156,34 +114,54 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    signupForm.addEventListener('submit', (e) => {
+    signupForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const username = document.getElementById('signup-username').value;
         const password = document.getElementById('signup-password').value;
         
-        if (users.find(u => u.username === username)) {
-            alert('Username already exists!');
-            return;
+        try {
+            const response = await fetch('http://localhost:3000/api/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await response.json();
+            
+            if (response.ok) {
+                alert('Signup successful! Please log in.');
+                authToggleText.querySelector('b').click(); // Switch to login
+            } else {
+                alert(data.error || 'Signup failed');
+            }
+        } catch (error) {
+            console.error('Error signing up:', error);
+            alert('An error occurred during signup.');
         }
-        
-        users.push({ username, password, myList: [] });
-        localStorage.setItem('gameflix_users', JSON.stringify(users));
-        alert('Signup successful! Please log in.');
-        authToggleText.querySelector('b').click(); // Switch to login
     });
 
-    loginForm.addEventListener('submit', (e) => {
+    loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const username = document.getElementById('login-username').value;
         const password = document.getElementById('login-password').value;
         
-        const user = users.find(u => u.username === username && u.password === password);
-        if (user) {
-            currentUser = user;
-            localStorage.setItem('gameflix_currentUser', JSON.stringify(user));
-            showApp();
-        } else {
-            alert('Invalid username or password!');
+        try {
+            const response = await fetch('http://localhost:3000/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await response.json();
+            
+            if (response.ok) {
+                currentUser = data.user;
+                localStorage.setItem('gameflix_currentUser', JSON.stringify(currentUser));
+                showApp();
+            } else {
+                alert(data.error || 'Invalid username or password!');
+            }
+        } catch (error) {
+            console.error('Error logging in:', error);
+            alert('An error occurred during login.');
         }
     });
 
@@ -193,7 +171,6 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.removeItem('gameflix_currentUser');
             hideApp();
             
-            // Also reset login view state to show sign in page correctly
             isLoginView = true;
             authTitle.textContent = 'Sign In';
             loginForm.style.display = 'block';
@@ -206,21 +183,37 @@ document.addEventListener('DOMContentLoaded', () => {
         const storedUser = localStorage.getItem('gameflix_currentUser');
         if (storedUser) {
             currentUser = JSON.parse(storedUser);
-            // Sync with latest user data from users array to get latest myList
-            currentUser = users.find(u => u.username === currentUser.username) || currentUser;
             showApp();
         } else {
             hideApp();
         }
     }
 
-    function showApp() {
+    async function showApp() {
         loginSection.style.display = 'none';
         appSection.style.display = 'block';
+        gameDetailsSection.style.display = 'none';
+        heroBanner.style.display = 'flex';
+        contentContainer.style.display = 'block';
+        
         authButtons.style.display = 'none';
         userProfile.style.display = 'flex';
         navLinksList.style.display = 'flex';
+        
+        await fetchGames();
         renderApp();
+    }
+
+    async function fetchGames() {
+        if (GAMES.length > 0) return;
+        try {
+            const res = await fetch('http://localhost:3000/api/games');
+            if (res.ok) {
+                GAMES = await res.json();
+            }
+        } catch (error) {
+            console.error('Failed to fetch games:', error);
+        }
     }
 
     function hideApp() {
@@ -231,12 +224,16 @@ document.addEventListener('DOMContentLoaded', () => {
         navLinksList.style.display = 'none';
     }
 
-    function updateUserList() {
-        const index = users.findIndex(u => u.username === currentUser.username);
-        if (index !== -1) {
-            users[index] = currentUser;
-            localStorage.setItem('gameflix_users', JSON.stringify(users));
-            localStorage.setItem('gameflix_currentUser', JSON.stringify(currentUser));
+    async function updateUserList() {
+        localStorage.setItem('gameflix_currentUser', JSON.stringify(currentUser));
+        try {
+            await fetch('http://localhost:3000/api/mylist', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: currentUser.username, myList: currentUser.myList })
+            });
+        } catch (error) {
+            console.error('Error updating My List on server:', error);
         }
     }
 
@@ -252,8 +249,53 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    let searchTimeout = null;
     searchInput.addEventListener('input', (e) => {
         searchQuery = e.target.value.toLowerCase();
+        
+        if (searchTimeout) clearTimeout(searchTimeout);
+        
+        if (searchQuery.trim().length > 0) {
+            // Switch to home view to show search results
+            gameDetailsSection.style.display = 'none';
+            heroBanner.style.display = 'flex';
+            contentContainer.style.display = 'block';
+            
+            searchTimeout = setTimeout(async () => {
+                const fetchPromises = [];
+                
+                if (searchType === 'all' || searchType === 'creators') {
+                    fetchPromises.push(
+                        fetch(`http://localhost:3000/api/search/creators?q=${encodeURIComponent(searchQuery)}`)
+                            .then(res => res.ok ? res.json() : [])
+                            .then(data => CREATORS = data)
+                            .catch(() => CREATORS = [])
+                    );
+                } else {
+                    CREATORS = [];
+                }
+                
+                if (searchType === 'all' || searchType === 'games') {
+                    fetchPromises.push(
+                        fetch(`http://localhost:3000/api/search/games?q=${encodeURIComponent(searchQuery)}`)
+                            .then(res => res.ok ? res.json() : [])
+                            .then(data => DYNAMIC_GAMES = data)
+                            .catch(() => DYNAMIC_GAMES = [])
+                    );
+                } else {
+                    DYNAMIC_GAMES = [];
+                }
+                
+                await Promise.all(fetchPromises);
+                renderRows();
+            }, 500);
+        } else {
+            CREATORS = [];
+            DYNAMIC_GAMES = [];
+            renderRows();
+        }
+        
+        // Render immediately with local games while creators fetch
         renderRows();
     });
 
@@ -265,67 +307,107 @@ document.addEventListener('DOMContentLoaded', () => {
             e.target.classList.add('active');
             currentFilter = e.target.getAttribute('data-page');
             
-            // Clear search when navigating
             searchQuery = '';
             searchInput.value = '';
             searchContainer.classList.remove('active');
+            
+            gameDetailsSection.style.display = 'none';
+            heroBanner.style.display = 'flex';
+            contentContainer.style.display = 'block';
             
             renderRows();
         });
     });
 
+    backToGamesBtn.addEventListener('click', () => {
+        gameDetailsSection.style.display = 'none';
+        heroBanner.style.display = 'flex';
+        contentContainer.style.display = 'block';
+    });
+
     // --- App Rendering ---
     function renderApp() {
-        // Set Hero (Default to Apex Legends for now)
-        const heroData = contentData.find(c => c.title === 'Apex Legends');
-        heroTitle.textContent = heroData.title;
-        heroDesc.textContent = heroData.desc;
-        heroBanner.style.backgroundImage = `url('${heroData.thumbnail}')`;
+        if (GAMES.length === 0) return;
         
-        heroPlayBtn.onclick = () => openActionModal(heroData);
-        heroInfoBtn.onclick = () => openActionModal(heroData);
-
+        const heroData = GAMES[0];
+        if (heroData) {
+            heroTitle.textContent = heroData.title;
+            heroDesc.textContent = heroData.short_description || "Dive into the action with this top-rated game.";
+            heroBanner.style.backgroundImage = `url('${heroData.thumbnail}')`;
+            
+            heroPlayBtn.onclick = () => openGameDetails(heroData);
+            heroInfoBtn.onclick = () => openGameDetails(heroData);
+        }
         renderRows();
     }
 
-    function getFilteredContent() {
-        let filtered = contentData;
-        
+    function getFilteredGames() {
         if (searchQuery) {
-            filtered = contentData.filter(c => c.title.toLowerCase().includes(searchQuery));
-            return [{ title: 'Search Results', items: filtered }];
+            const filteredGames = GAMES.filter(c => c.title.toLowerCase().includes(searchQuery));
+            
+            // Combine local filtered games with dynamic game from API
+            const combinedGames = [...filteredGames];
+            DYNAMIC_GAMES.forEach(dg => {
+                if (!combinedGames.find(g => g.title.toLowerCase() === dg.title.toLowerCase())) {
+                    combinedGames.push(dg);
+                }
+            });
+            
+            const rows = [];
+            
+            if (searchType === 'all' || searchType === 'games') {
+                if (combinedGames.length > 0) {
+                    rows.push({ title: 'Games', items: combinedGames, type: 'game' });
+                }
+            }
+            if (searchType === 'all' || searchType === 'creators') {
+                if (CREATORS.length > 0) {
+                    rows.push({ title: 'Creators', items: CREATORS, type: 'creator' });
+                }
+            }
+            
+            if (rows.length === 0) {
+                rows.push({ title: 'Search Results', items: [], type: 'game' });
+            }
+            return rows;
         }
 
         switch (currentFilter) {
-            case 'tvshows':
-                filtered = contentData.filter(c => c.type === 'tv');
-                return [{ title: 'TV Shows', items: filtered }];
-            case 'movies':
-                filtered = contentData.filter(c => c.type === 'movie');
-                return [{ title: 'Movies', items: filtered }];
-            case 'trending':
-                filtered = contentData.filter(c => c.tags.includes('trending'));
-                return [{ title: 'New & Popular', items: filtered }];
             case 'mylist':
-                filtered = contentData.filter(c => currentUser.myList.includes(c.id));
-                return [{ title: 'My List', items: filtered }];
+                // We map objects stored in myList
+                const savedGames = (currentUser.myList || []).filter(i => i && i.type === 'game');
+                const savedCreators = (currentUser.myList || []).filter(i => i && i.type === 'creator');
+                
+                const listRows = [];
+                if (savedGames.length > 0) listRows.push({ title: 'Followed Games', items: savedGames, type: 'game' });
+                if (savedCreators.length > 0) listRows.push({ title: 'Followed Creators', items: savedCreators, type: 'creator' });
+                
+                if (listRows.length === 0) return [{ title: 'My List (Empty)', items: [], type: 'game' }];
+                return listRows;
             default:
-                // Home: group by categories
-                const categories = ['Trending Now', 'Action', 'Shooters'];
-                let grouped = categories.map(cat => ({
-                    title: cat,
-                    items: contentData.filter(c => c.category === cat)
-                })).filter(g => g.items.length > 0);
-                return grouped;
+                // Group by genre
+                const genresMap = {};
+                GAMES.forEach(game => {
+                    const genre = game.genre || 'Other';
+                    if (!genresMap[genre]) genresMap[genre] = [];
+                    genresMap[genre].push(game);
+                });
+                
+                return Object.keys(genresMap)
+                    .sort()
+                    .map(genre => ({
+                        title: genre,
+                        items: genresMap[genre]
+                    }));
         }
     }
 
     function renderRows() {
         contentContainer.innerHTML = '';
-        const rowsData = getFilteredContent();
+        const rowsData = getFilteredGames();
 
         if (rowsData.length === 0 || rowsData.every(r => r.items.length === 0)) {
-            contentContainer.innerHTML = '<h2 style="margin-top:2rem;">No content found.</h2>';
+            contentContainer.innerHTML = '<h2 style="margin-top:2rem;">No games found.</h2>';
             return;
         }
 
@@ -343,16 +425,42 @@ document.addEventListener('DOMContentLoaded', () => {
             posters.className = 'row-posters';
             
             rowData.items.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.style.display = 'inline-block';
+                itemDiv.style.textAlign = 'center';
+                itemDiv.style.marginRight = '10px';
+                
                 const img = document.createElement('img');
                 img.className = 'row-poster';
-                img.src = item.thumbnail;
-                img.alt = item.title;
+                if (rowData.type === 'creator') {
+                    img.style.borderRadius = '50%'; // Make creator profile circle
+                    img.style.aspectRatio = '1 / 1';
+                }
+                const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(item.title || item.name)}&background=random`;
+                img.src = item.thumbnail || item.image || fallbackAvatar;
+                img.alt = item.title || item.name;
                 
-                img.addEventListener('click', () => {
-                    openActionModal(item);
+                itemDiv.addEventListener('click', () => {
+                    if (rowData.type === 'creator') {
+                        // Open creator details (from My List or Search)
+                        openCreatorVideos(item, null); 
+                    } else {
+                        openGameDetails(item);
+                    }
                 });
+                itemDiv.style.cursor = 'pointer';
                 
-                posters.appendChild(img);
+                itemDiv.appendChild(img);
+                
+                if (rowData.type === 'creator') {
+                    const name = document.createElement('p');
+                    name.textContent = item.title || item.name;
+                    name.style.marginTop = '5px';
+                    name.style.fontSize = '0.9rem';
+                    itemDiv.appendChild(name);
+                }
+                
+                posters.appendChild(itemDiv);
             });
             
             row.appendChild(title);
@@ -361,85 +469,306 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --- Action Modal ---
-    function openActionModal(item) {
-        currentActionItem = item;
-        actionTitle.textContent = item.title;
-        actionDesc.textContent = item.desc;
-        actionDuration.textContent = item.duration;
-        actionHero.style.backgroundImage = `url('${item.thumbnail}')`;
+    // --- Game Details View ---
+    async function openGameDetails(game) {
+        currentGame = game;
+        latestVideosCount = 12;
+        updateFollowGameButton();
+        
+        // Restore game-specific stuff that might have been hidden by openCreatorVideos
+        document.querySelector('.tabs').style.display = 'flex';
+        gameDetailsTitle.style.display = 'block';
+        followGameBtn.style.display = 'flex';
+        
+        heroBanner.style.display = 'none';
+        contentContainer.style.display = 'none';
+        gameDetailsSection.style.display = 'block';
+        gameDetailsTitle.textContent = game.title;
+        
+        gameVideosGrid.innerHTML = '<p>Loading latest videos from YouTube...</p>';
+        gameCreatorsGrid.innerHTML = '<p>Loading creators...</p>';
+        loadMoreLatestBtn.style.display = 'none';
+        
+        creatorListView.style.display = 'block';
+        creatorVideosView.style.display = 'none';
+        
+        switchTab('latest');
+        
+        try {
+            const res = await fetch(`http://localhost:3000/api/youtube/${encodeURIComponent(game.title)}`);
+            if (!res.ok) throw new Error('Network response was not ok');
+            const videos = await res.json();
+            currentFetchedVideos = videos;
+            
+            renderVideosGrid(videos);
+            renderCreatorsList(videos);
+        } catch (error) {
+            console.error('Error fetching videos:', error);
+            gameVideosGrid.innerHTML = '<p style="color:var(--primary-color);">Error loading videos from YouTube.</p>';
+            gameCreatorsGrid.innerHTML = '<p style="color:var(--primary-color);">Error loading creators.</p>';
+        }
+    }
 
-        // Check My List status
-        updateAddButtonState();
-
-        actionAddBtn.onclick = () => {
-            const listIndex = currentUser.myList.indexOf(item.id);
-            if (listIndex === -1) {
-                currentUser.myList.push(item.id);
-            } else {
-                currentUser.myList.splice(listIndex, 1);
+    // --- Tabs Logic ---
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const tab = e.target.getAttribute('data-tab');
+            switchTab(tab);
+            if (tab === 'latest') {
+                renderVideosGrid(currentFetchedVideos);
             }
-            updateUserList();
-            updateAddButtonState();
-            if (currentFilter === 'mylist') renderRows();
-        };
-
-        if (item.type === 'tv') {
-            actionPlayBtn.style.display = 'none'; // Play episodes instead
-            episodesSection.style.display = 'block';
-            episodesList.innerHTML = '';
-            item.episodes.forEach(ep => {
-                const epDiv = document.createElement('div');
-                epDiv.className = 'episode-item';
-                epDiv.innerHTML = `
-                    <div>
-                        <i class='bx bx-play-circle' style="font-size:2rem;"></i>
-                    </div>
-                    <div>
-                        <h4>${ep.title}</h4>
-                        <p>${ep.desc}</p>
-                    </div>
-                `;
-                epDiv.onclick = () => playVideo(ep.url);
-                episodesList.appendChild(epDiv);
-            });
-        } else {
-            actionPlayBtn.style.display = 'inline-flex';
-            episodesSection.style.display = 'none';
-            actionPlayBtn.onclick = () => playVideo(item.url);
-        }
-
-        actionModal.classList.add('show');
-    }
-
-    function updateAddButtonState() {
-        if (currentUser.myList.includes(currentActionItem.id)) {
-            actionAddBtn.innerHTML = "<i class='bx bx-check'></i>";
-        } else {
-            actionAddBtn.innerHTML = "<i class='bx bx-plus'></i>";
-        }
-    }
-
-    closeActionModalBtn.addEventListener('click', () => {
-        actionModal.classList.remove('show');
+        });
     });
 
-    actionModal.addEventListener('click', (e) => {
-        if (e.target === actionModal) {
-            actionModal.classList.remove('show');
+    function switchTab(tabId) {
+        tabBtns.forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+        
+        tabLatest.style.display = tabId === 'latest' ? 'block' : 'none';
+        tabCreators.style.display = tabId === 'creators' ? 'block' : 'none';
+    }
+
+    function renderVideosGrid(videos) {
+        gameVideosGrid.innerHTML = '';
+        if (videos.length === 0) {
+            gameVideosGrid.innerHTML = '<p>No videos found.</p>';
+            loadMoreLatestBtn.style.display = 'none';
+            return;
         }
+        
+        const visibleVideos = videos.slice(0, latestVideosCount);
+        
+        visibleVideos.forEach(v => {
+            const card = document.createElement('div');
+            card.className = 'video-card';
+            card.innerHTML = `
+                <img class="video-thumb" src="${v.thumbnail}" alt="${v.title}">
+                <div class="video-info">
+                    <div class="video-title">${v.title}</div>
+                    <div class="video-author">${v.author.name}</div>
+                </div>
+            `;
+            card.onclick = () => playYouTubeVideo(v.videoId);
+            gameVideosGrid.appendChild(card);
+        });
+        
+        if (latestVideosCount < videos.length) {
+            loadMoreLatestBtn.style.display = 'inline-block';
+        } else {
+            loadMoreLatestBtn.style.display = 'none';
+        }
+    }
+
+    loadMoreLatestBtn.addEventListener('click', () => {
+        latestVideosCount += 12;
+        renderVideosGrid(currentFetchedVideos);
+    });
+
+    function renderCreatorsList(videos) {
+        gameCreatorsGrid.innerHTML = '';
+        const creatorsMap = {};
+        videos.forEach(v => {
+            if (v.author && v.author.name) {
+                if (!creatorsMap[v.author.name]) {
+                    creatorsMap[v.author.name] = {
+                        name: v.author.name,
+                        url: v.author.url,
+                        videos: []
+                    };
+                }
+                creatorsMap[v.author.name].videos.push(v);
+            }
+        });
+        
+        const creators = Object.values(creatorsMap).sort((a, b) => b.videos.length - a.videos.length);
+        
+        if (creators.length === 0) {
+            gameCreatorsGrid.innerHTML = '<p>No creators found.</p>';
+            return;
+        }
+        
+        creators.forEach(c => {
+            const card = document.createElement('div');
+            card.className = 'creator-card';
+            const initial = c.name.charAt(0).toUpperCase();
+            card.innerHTML = `
+                <div class="creator-avatar">${initial}</div>
+                <div class="creator-info">
+                    <div class="creator-name">${c.name}</div>
+                    <div class="creator-videos-count" style="color: var(--gray-text); font-size: 0.9rem;">${c.videos.length} Videos</div>
+                </div>
+            `;
+            card.onclick = () => {
+                const creatorObj = { id: c.url, name: c.name, title: c.name, image: null, type: 'creator' };
+                openCreatorVideos(creatorObj, c.videos);
+            };
+            gameCreatorsGrid.appendChild(card);
+        });
+    }
+    
+    // --- Creator Videos View ---
+    function openCreatorVideos(creatorObj, videosArray) {
+        currentCreator = creatorObj;
+        creatorVideosCount = 12;
+        updateFollowCreatorButton();
+        
+        // Show the Game Details section, but hide game-specific stuff
+        heroBanner.style.display = 'none';
+        contentContainer.style.display = 'none';
+        gameDetailsSection.style.display = 'block';
+        
+        document.querySelector('.tabs').style.display = 'none';
+        gameDetailsTitle.style.display = 'none';
+        followGameBtn.style.display = 'none';
+        
+        // Hide the latest videos tab
+        tabBtns.forEach(btn => btn.classList.remove('active'));
+        tabLatest.style.display = 'none';
+        tabCreators.style.display = 'block';
+        
+        creatorListView.style.display = 'none';
+        creatorVideosView.style.display = 'block';
+        creatorVideosTitle.textContent = `Videos by ${creatorObj.title || creatorObj.name}`;
+        
+        if (!videosArray) {
+            creatorVideosGrid.innerHTML = '<p>Loading creator videos...</p>';
+            loadMoreCreatorBtn.style.display = 'none';
+            // Append gaming to ensure we get their gaming videos
+            const queryName = (creatorObj.title || creatorObj.name) + ' gaming';
+            fetch(`http://localhost:3000/api/youtube/${encodeURIComponent(queryName)}`)
+                .then(res => res.json())
+                .then(vids => {
+                    currentCreatorVideos = vids;
+                    renderCreatorVideosGrid();
+                })
+                .catch(err => {
+                    creatorVideosGrid.innerHTML = '<p>Error loading videos.</p>';
+                });
+        } else {
+            currentCreatorVideos = videosArray;
+            renderCreatorVideosGrid();
+        }
+    }
+    
+    function renderCreatorVideosGrid() {
+        creatorVideosGrid.innerHTML = '';
+        if (currentCreatorVideos.length === 0) {
+            creatorVideosGrid.innerHTML = '<p>No videos found.</p>';
+            loadMoreCreatorBtn.style.display = 'none';
+            return;
+        }
+        
+        const visibleVideos = currentCreatorVideos.slice(0, creatorVideosCount);
+        
+        visibleVideos.forEach(v => {
+            const card = document.createElement('div');
+            card.className = 'video-card';
+            card.innerHTML = `
+                <img class="video-thumb" src="${v.thumbnail}" alt="${v.title}">
+                <div class="video-info">
+                    <div class="video-title">${v.title}</div>
+                </div>
+            `;
+            card.onclick = () => playYouTubeVideo(v.videoId);
+            creatorVideosGrid.appendChild(card);
+        });
+        
+        if (creatorVideosCount < currentCreatorVideos.length) {
+            loadMoreCreatorBtn.style.display = 'inline-block';
+        } else {
+            loadMoreCreatorBtn.style.display = 'none';
+        }
+    }
+    
+    loadMoreCreatorBtn.addEventListener('click', () => {
+        creatorVideosCount += 12;
+        renderCreatorVideosGrid();
+    });
+    
+    backToCreatorsBtn.addEventListener('click', () => {
+        if (currentGame) {
+            creatorVideosView.style.display = 'none';
+            creatorListView.style.display = 'block';
+        } else {
+            gameDetailsSection.style.display = 'none';
+            heroBanner.style.display = 'flex';
+            contentContainer.style.display = 'block';
+        }
+    });
+
+    // --- Following Logic ---
+    function updateFollowGameButton() {
+        if (!currentUser || !currentGame) return;
+        const isFollowed = (currentUser.myList || []).find(i => i.type === 'game' && i.id === currentGame.id);
+        if (isFollowed) {
+            followGameBtn.innerHTML = "<i class='bx bx-bookmark-minus'></i> Unfollow Game";
+            followGameBtn.classList.replace('btn-primary', 'btn-secondary');
+        } else {
+            followGameBtn.innerHTML = "<i class='bx bx-bookmark-plus'></i> Follow Game";
+            followGameBtn.classList.replace('btn-secondary', 'btn-primary');
+        }
+    }
+
+    followGameBtn.addEventListener('click', () => {
+        if (!currentUser || !currentGame) return;
+        const existingIdx = (currentUser.myList || []).findIndex(i => i.type === 'game' && i.id === currentGame.id);
+        if (existingIdx !== -1) {
+            currentUser.myList.splice(existingIdx, 1);
+        } else {
+            if (!currentUser.myList) currentUser.myList = [];
+            currentUser.myList.push({
+                type: 'game',
+                id: currentGame.id,
+                title: currentGame.title,
+                thumbnail: currentGame.thumbnail
+            });
+        }
+        updateFollowGameButton();
+        updateUserList();
+    });
+    
+    function updateFollowCreatorButton() {
+        if (!currentUser || !currentCreator) return;
+        const cid = currentCreator.id || currentCreator.name || currentCreator.title;
+        const isFollowed = (currentUser.myList || []).find(i => i.type === 'creator' && (i.id === cid || i.name === cid));
+        if (isFollowed) {
+            followCreatorBtn.innerHTML = "<i class='bx bx-user-minus'></i> Unfollow Creator";
+            followCreatorBtn.classList.replace('btn-primary', 'btn-secondary');
+        } else {
+            followCreatorBtn.innerHTML = "<i class='bx bx-user-plus'></i> Follow Creator";
+            followCreatorBtn.classList.replace('btn-secondary', 'btn-primary');
+        }
+    }
+
+    followCreatorBtn.addEventListener('click', () => {
+        if (!currentUser || !currentCreator) return;
+        const cid = currentCreator.id || currentCreator.name || currentCreator.title;
+        const existingIdx = (currentUser.myList || []).findIndex(i => i.type === 'creator' && (i.id === cid || i.name === cid));
+        if (existingIdx !== -1) {
+            currentUser.myList.splice(existingIdx, 1);
+        } else {
+            if (!currentUser.myList) currentUser.myList = [];
+            const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentCreator.title || currentCreator.name)}&background=random`;
+            currentUser.myList.push({
+                type: 'creator',
+                id: cid,
+                name: currentCreator.name || currentCreator.title,
+                title: currentCreator.title || currentCreator.name,
+                thumbnail: currentCreator.image || currentCreator.thumbnail || fallbackAvatar
+            });
+        }
+        updateFollowCreatorButton();
+        updateUserList();
     });
 
     // --- Video Player Modal ---
-    function playVideo(url) {
-        player.src = url;
+    function playYouTubeVideo(videoId) {
+        player.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
         videoModal.classList.add('show');
-        player.play().catch(e => console.log('Auto-play prevented', e));
     }
 
     closeModal.addEventListener('click', () => {
         videoModal.classList.remove('show');
-        player.pause();
         player.src = '';
     });
 
