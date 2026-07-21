@@ -114,7 +114,9 @@
             
             <div class="tabs" style="display: flex; gap: 1rem; margin-bottom: 2rem;">
                 <button class="tab-btn active" data-tab="latest">Latest Videos</button>
+                <button class="tab-btn" data-tab="live">Live Videos</button>
                 <button class="tab-btn" data-tab="creators">Creators</button>
+                <button class="tab-btn" data-tab="news">News</button>
             </div>
 
             <div class="tab-content" id="tab-latest">
@@ -145,6 +147,18 @@
                     <div style="text-align: center; margin-top: 2rem;">
                         <button class="btn btn-secondary" id="load-more-creator-btn" style="display: none;">Load More Videos</button>
                     </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-live" style="display: none;">
+                <div class="video-grid" id="game-live-grid">
+                    <!-- Live videos injected here -->
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-news" style="display: none;">
+                <div class="news-grid" id="game-news-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                    <!-- News articles injected here -->
                 </div>
             </div>
         </div>

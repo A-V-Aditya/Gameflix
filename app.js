@@ -63,9 +63,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabBtns = document.querySelectorAll('.tab-btn');
     const tabLatest = document.getElementById('tab-latest');
     const tabCreators = document.getElementById('tab-creators');
+    const tabLive = document.getElementById('tab-live');
+    const tabNews = document.getElementById('tab-news');
     
     const gameVideosGrid = document.getElementById('game-videos-grid');
     const loadMoreLatestBtn = document.getElementById('load-more-latest-btn');
+    
+    const gameLiveGrid = document.getElementById('game-live-grid');
+    const gameNewsGrid = document.getElementById('game-news-grid');
     
     const creatorListView = document.getElementById('creator-list-view');
     const gameCreatorsGrid = document.getElementById('game-creators-grid');
@@ -326,18 +331,44 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- App Rendering ---
+    let heroInterval = null;
+    let currentHeroIndex = 0;
+
     function renderApp() {
         if (GAMES.length === 0) return;
         
-        const heroData = GAMES[0];
-        if (heroData) {
-            heroTitle.textContent = heroData.title;
-            heroDesc.textContent = heroData.short_description || "Dive into the action with this top-rated game.";
-            heroBanner.style.backgroundImage = `url('${heroData.thumbnail}')`;
+        const heroGames = GAMES.slice(0, 5); // Top 5 games for rotation
+        
+        function updateHeroBanner(index) {
+            const heroData = heroGames[index];
+            if (!heroData) return;
             
-            heroPlayBtn.onclick = () => openGameDetails(heroData);
-            heroInfoBtn.onclick = () => openGameDetails(heroData);
+            // Simple fade out/in effect
+            heroContent = document.querySelector('.hero-content');
+            heroContent.style.opacity = '0';
+            
+            setTimeout(() => {
+                heroTitle.textContent = heroData.title;
+                heroDesc.textContent = heroData.short_description || "Dive into the action with this top-rated game.";
+                heroBanner.style.backgroundImage = `url('${heroData.thumbnail}')`;
+                
+                heroPlayBtn.onclick = () => openGameDetails(heroData);
+                heroInfoBtn.onclick = () => openGameDetails(heroData);
+                
+                heroContent.style.opacity = '1';
+            }, 300);
         }
+        
+        // Initial setup
+        updateHeroBanner(currentHeroIndex);
+        
+        // Start rotation
+        if (heroInterval) clearInterval(heroInterval);
+        heroInterval = setInterval(() => {
+            currentHeroIndex = (currentHeroIndex + 1) % heroGames.length;
+            updateHeroBanner(currentHeroIndex);
+        }, 8000);
+        
         renderRows();
     }
 
@@ -385,6 +416,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (listRows.length === 0) return [{ title: 'My List (Empty)', items: [], type: 'game' }];
                 return listRows;
             default:
+                const defaultRows = [];
+                // Add a "Popular Games" row at the very top
+                defaultRows.push({
+                    title: 'Popular Games',
+                    items: GAMES.slice(0, 20),
+                    type: 'game'
+                });
+                
                 // Group by genre
                 const genresMap = {};
                 GAMES.forEach(game => {
@@ -393,12 +432,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     genresMap[genre].push(game);
                 });
                 
-                return Object.keys(genresMap)
+                const genreRows = Object.keys(genresMap)
                     .sort()
                     .map(genre => ({
                         title: genre,
                         items: genresMap[genre]
                     }));
+                    
+                return defaultRows.concat(genreRows);
         }
     }
 
@@ -487,6 +528,8 @@ document.addEventListener('DOMContentLoaded', () => {
         
         gameVideosGrid.innerHTML = '<p>Loading latest videos from YouTube...</p>';
         gameCreatorsGrid.innerHTML = '<p>Loading creators...</p>';
+        gameLiveGrid.innerHTML = '<p>Loading live videos...</p>';
+        gameNewsGrid.innerHTML = '<p>Loading news...</p>';
         loadMoreLatestBtn.style.display = 'none';
         
         creatorListView.style.display = 'block';
@@ -495,15 +538,37 @@ document.addEventListener('DOMContentLoaded', () => {
         switchTab('latest');
         
         try {
-            const res = await fetch(`http://localhost:3000/api/youtube/${encodeURIComponent(game.title)}`);
-            if (!res.ok) throw new Error('Network response was not ok');
-            const videos = await res.json();
-            currentFetchedVideos = videos;
+            const [ytRes, liveRes, newsRes] = await Promise.all([
+                fetch(`http://localhost:3000/api/youtube/${encodeURIComponent(game.title)}`),
+                fetch(`http://localhost:3000/api/live/${encodeURIComponent(game.title)}`),
+                fetch(`http://localhost:3000/api/news/${encodeURIComponent(game.title)}`)
+            ]);
             
-            renderVideosGrid(videos);
-            renderCreatorsList(videos);
+            if (ytRes.ok) {
+                const videos = await ytRes.json();
+                currentFetchedVideos = videos;
+                renderVideosGrid(videos);
+                renderCreatorsList(videos);
+            } else {
+                throw new Error('YT Network response was not ok');
+            }
+            
+            if (liveRes.ok) {
+                const liveVideos = await liveRes.json();
+                renderLiveGrid(liveVideos);
+            } else {
+                gameLiveGrid.innerHTML = '<p style="color:var(--primary-color);">Error loading live videos.</p>';
+            }
+            
+            if (newsRes.ok) {
+                const newsArticles = await newsRes.json();
+                renderNewsGrid(newsArticles);
+            } else {
+                gameNewsGrid.innerHTML = '<p style="color:var(--primary-color);">Error loading news.</p>';
+            }
+            
         } catch (error) {
-            console.error('Error fetching videos:', error);
+            console.error('Error fetching game details:', error);
             gameVideosGrid.innerHTML = '<p style="color:var(--primary-color);">Error loading videos from YouTube.</p>';
             gameCreatorsGrid.innerHTML = '<p style="color:var(--primary-color);">Error loading creators.</p>';
         }
@@ -522,10 +587,60 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function switchTab(tabId) {
         tabBtns.forEach(btn => btn.classList.remove('active'));
-        document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+        const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
         
         tabLatest.style.display = tabId === 'latest' ? 'block' : 'none';
         tabCreators.style.display = tabId === 'creators' ? 'block' : 'none';
+        tabLive.style.display = tabId === 'live' ? 'block' : 'none';
+        tabNews.style.display = tabId === 'news' ? 'block' : 'none';
+    }
+    
+    function renderLiveGrid(videos) {
+        gameLiveGrid.innerHTML = '';
+        if (videos.length === 0) {
+            gameLiveGrid.innerHTML = '<p>No live videos found.</p>';
+            return;
+        }
+        
+        videos.forEach(v => {
+            const card = document.createElement('div');
+            card.className = 'video-card';
+            card.innerHTML = `
+                <div style="position: relative;">
+                    <img class="video-thumb" src="${v.thumbnail}" alt="${v.title}">
+                    <span class="live-badge">LIVE</span>
+                </div>
+                <div class="video-info">
+                    <div class="video-title">${v.title}</div>
+                    <div class="video-author">${v.author.name}</div>
+                </div>
+            `;
+            card.onclick = () => playYouTubeVideo(v.videoId);
+            gameLiveGrid.appendChild(card);
+        });
+    }
+
+    function renderNewsGrid(articles) {
+        gameNewsGrid.innerHTML = '';
+        if (articles.length === 0) {
+            gameNewsGrid.innerHTML = '<p>No news found for this game.</p>';
+            return;
+        }
+        
+        articles.forEach(a => {
+            const card = document.createElement('div');
+            card.className = 'news-card';
+            
+            const date = new Date(a.pubDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+            
+            card.innerHTML = `
+                <div class="news-source">${a.source || 'News'} &bull; ${date}</div>
+                <div class="news-title">${a.title}</div>
+                <a href="${a.link}" target="_blank" class="news-link">Read Full Article</a>
+            `;
+            gameNewsGrid.appendChild(card);
+        });
     }
 
     function renderVideosGrid(videos) {

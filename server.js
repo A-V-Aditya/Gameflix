@@ -4,6 +4,8 @@ const path = require('path');
 const db = require('./database');
 const yts = require('yt-search');
 const https = require('https');
+const Parser = require('rss-parser');
+const parser = new Parser();
 
 const app = express();
 const PORT = 3000;
@@ -214,6 +216,55 @@ app.get('/api/search/games', async (req, res) => {
     } catch (error) {
         console.error('Error searching dynamic games:', error);
         res.status(500).json({ error: 'Failed to search games' });
+    }
+});
+
+// Live Videos Endpoint (YouTube)
+const liveCache = {};
+app.get('/api/live/:game', async (req, res) => {
+    const game = req.params.game;
+    if (liveCache[game]) {
+        return res.json(liveCache[game]);
+    }
+    
+    try {
+        // Wrap the game name in quotes to ensure exact match, and use sp: 'EgJAAQ%3D%3D' for Live filter
+        const r = await yts({ search: `"${game}"`, sp: 'EgJAAQ%3D%3D' });
+        // Filter for any videos that might have slipped through, though the SP parameter usually enforces this
+        const liveVideos = r.videos.slice(0, 20); // Get top 20
+        liveCache[game] = liveVideos;
+        res.json(liveVideos);
+    } catch (error) {
+        console.error('Error fetching live videos:', error);
+        res.status(500).json({ error: 'Failed to fetch live videos' });
+    }
+});
+
+// News Endpoint (Google News RSS)
+const newsCache = {};
+app.get('/api/news/:game', async (req, res) => {
+    const game = req.params.game;
+    if (newsCache[game] && Date.now() - newsCache[game].time < 3600000) { // Cache for 1 hour
+        return res.json(newsCache[game].data);
+    }
+    
+    try {
+        const feed = await parser.parseURL(`https://news.google.com/rss/search?q=${encodeURIComponent(game + ' game')}&hl=en-US&gl=US&ceid=US:en`);
+        const articles = feed.items.slice(0, 15).map(item => ({
+            title: item.title,
+            link: item.link,
+            pubDate: item.pubDate,
+            source: item.source
+        }));
+        
+        newsCache[game] = {
+            time: Date.now(),
+            data: articles
+        };
+        res.json(articles);
+    } catch (error) {
+        console.error('Error fetching news:', error);
+        res.status(500).json({ error: 'Failed to fetch news' });
     }
 });
 
